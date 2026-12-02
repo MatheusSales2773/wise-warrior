@@ -393,6 +393,23 @@ instalada:
    de teste `4242 4242 4242 4242` (qualquer data futura e CVC). Deixe o
    `stripe listen` aberto: é ele que entrega os eventos que mudam o plano.
 
+#### Tudo em Docker, com o webhook
+
+O `docker-compose.override.example.yml` sobe o app inteiro com a cobrança e um
+container da Stripe CLI que entrega os eventos ao backend, sem `stripe login`:
+
+```bash
+cp docker-compose.override.example.yml docker-compose.override.yml
+# preencha sk_test_... e price_... no arquivo, depois gere o whsec_...:
+docker compose run --rm --no-deps stripe listen --print-secret
+docker compose up -d --build --wait
+```
+
+O `docker-compose.override.yml` fica fora do Git. O app abre em
+`http://localhost:8081`. O whsec não muda entre execuções, então basta gerá-lo
+uma vez. Os eventos também seguem para os endpoints cadastrados no painel, que
+ignoram Customers que não conhecem.
+
 ---
 
 ## Testes e gates de qualidade

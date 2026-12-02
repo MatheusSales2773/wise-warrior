@@ -1,0 +1,38 @@
+# Ambiente local completo, com a cobrança do Stripe em modo de teste (ADR-015).
+#
+#   cp docker-compose.override.example.yml docker-compose.override.yml
+#   # preencha sk_test e price abaixo, depois gere o whsec:
+#   docker compose run --rm --no-deps stripe listen --print-secret
+#   docker compose up -d --build
+#
+# O docker-compose.override.yml fica fora do Git e só é lido pelo `docker compose`
+# sem `-f`; a staging e o E2E passam `-f` e não o carregam.
+
+x-stripe-secret-key: &stripe-secret-key sk_test_...
+
+services:
+  backend:
+    environment:
+      # O .env local é NODE_ENV=development, que não roda as migrations no boot.
+      DB_MIGRATIONS_RUN: "true"
+      STRIPE_SECRET_KEY: *stripe-secret-key
+      STRIPE_PRICE_PREMIUM: price_...
+      # Impresso por `docker compose run --rm --no-deps stripe listen --print-secret`; não muda entre execuções.
+      STRIPE_WEBHOOK_SECRET: whsec_...
+      APP_URL: http://localhost:8081
+
+  # Entrega os eventos do Stripe ao backend local; o endpoint do painel só alcança a staging.
+  stripe:
+    image: stripe/stripe-cli:v1.55.17
+    restart: unless-stopped
+    # Os mesmos eventos de HANDLED_EVENT_TYPES (apps/backend/src/modules/billing/domain/webhook-event.ts).
+    command:
+      - listen
+      - --events=checkout.session.completed,customer.subscription.created,customer.subscription.updated,customer.subscription.deleted,invoice.paid,invoice.payment_failed
+      - --forward-to=http://backend:3000/api/v1/billing/webhook
+    environment:
+      STRIPE_API_KEY: *stripe-secret-key
+      STRIPE_DEVICE_NAME: wise-warrior-local
+    depends_on:
+      backend:
+        condition: service_healthy
