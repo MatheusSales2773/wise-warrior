@@ -20,6 +20,8 @@ services:
       # Impresso por `docker compose run --rm --no-deps stripe listen --print-secret`; não muda entre execuções.
       STRIPE_WEBHOOK_SECRET: whsec_...
       APP_URL: http://localhost:8081
+      # E-mails (separados por vírgula) que veem a seção Desenvolvedor e podem voltar ao plano Free.
+      DEV_TOOLS_EMAILS: ""
 
   # Entrega os eventos do Stripe ao backend local; o endpoint do painel só alcança a staging.
   stripe:
